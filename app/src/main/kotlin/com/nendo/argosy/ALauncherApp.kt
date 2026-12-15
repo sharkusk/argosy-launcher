@@ -108,6 +108,9 @@ class ArgosyApp : Application(), Configuration.Provider, ImageLoaderFactory {
     lateinit var activeSaveRepository: com.nendo.argosy.data.repository.ActiveSaveRepository
 
     @Inject
+    lateinit var emulatorSaveConfigRepository: com.nendo.argosy.data.repository.EmulatorSaveConfigRepository
+
+    @Inject
     lateinit var localHistoryRepair: com.nendo.argosy.data.sync.LocalHistoryRepair
 
     @Inject
@@ -268,6 +271,7 @@ class ArgosyApp : Application(), Configuration.Provider, ImageLoaderFactory {
             return
         }
         clearForegroundFromEarlierProcess()
+        appScope.launch { emulatorSaveConfigRepository.reloadAdHocProfiles() }
         appScope.launch { com.nendo.argosy.util.RootShell.isAvailable }
         appScope.launch { socialSyncCoordinator.discardQueueWithoutSocialAccount() }
         appScope.launch { variantFileCleanup.runOnce() }

@@ -65,6 +65,17 @@ class PlatformDetailAndroidLayoutTest {
     }
 
     @Test
+    fun `a custom app offers save and state formats`() {
+        val custom = PlatformDetailItem.ALL.filter {
+            it.visibleWhen(PlatformDetailVisibility(showAdHocHandlers = true))
+        }
+        assertTrue(custom.contains(PlatformDetailItem.SaveHandler))
+        assertTrue(custom.contains(PlatformDetailItem.StateHandler))
+        assertFalse(rows(isAndroid = false).contains(PlatformDetailItem.SaveHandler))
+        assertFalse(rows(isAndroid = true).contains(PlatformDetailItem.SaveHandler))
+    }
+
+    @Test
     fun `android keeps sync, which is real when romm serves an android platform`() {
         val android = rows(isAndroid = true)
         assertTrue(android.contains(PlatformDetailItem.SyncToggle))

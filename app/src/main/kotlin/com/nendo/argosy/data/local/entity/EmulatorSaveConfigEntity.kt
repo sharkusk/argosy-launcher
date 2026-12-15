@@ -22,5 +22,7 @@ data class EmulatorSaveConfigEntity(
     val statePathPattern: String? = null,
     val isUserStateOverride: Boolean = false,
     val selectedMemcardPath: String? = null,
-    val savesBesideRom: Boolean = false
+    val savesBesideRom: Boolean = false,
+    val saveHandler: String? = null,
+    val stateHandler: String? = null
 )

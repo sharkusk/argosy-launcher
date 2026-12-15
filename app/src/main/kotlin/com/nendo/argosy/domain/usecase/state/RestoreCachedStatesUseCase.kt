@@ -1,6 +1,7 @@
 package com.nendo.argosy.domain.usecase.state
 
 import android.util.Log
+import com.nendo.argosy.data.emulator.AdHocSyncProfiles
 import com.nendo.argosy.data.emulator.ArchiveRomNaming
 import com.nendo.argosy.data.emulator.CoreVersionExtractor
 import com.nendo.argosy.data.emulator.EmulatorDetector
@@ -71,12 +72,12 @@ class RestoreCachedStatesUseCase @Inject constructor(
             return RestoreCachedStatesResult.Error(RestoreCachedStatesFailureReason.NoLocalPath)
         }
 
-        val emulatorDef = emulatorDetector.getByPackage(emulatorPackage)
-        if (emulatorDef == null) {
-            Log.w(TAG, "Unknown emulator: $emulatorPackage")
-            return RestoreCachedStatesResult.NotConfigured
-        }
-        val emulatorId = emulatorDef.id
+        val emulatorId = emulatorDetector.getByPackage(emulatorPackage)?.id
+            ?: AdHocSyncProfiles.stateEmulatorIdForPackage(emulatorPackage)
+            ?: run {
+                Log.w(TAG, "Unknown emulator: $emulatorPackage")
+                return RestoreCachedStatesResult.NotConfigured
+            }
 
         val config = StatePathRegistry.getConfig(emulatorId)
         if (config == null) {

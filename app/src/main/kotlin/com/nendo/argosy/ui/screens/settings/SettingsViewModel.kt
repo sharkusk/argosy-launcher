@@ -1039,6 +1039,18 @@ class SettingsViewModel @Inject constructor(
     fun cycleExtensionForPlatform(config: PlatformEmulatorConfig, direction: Int) =
         routeCycleExtensionForPlatform(this, config, direction)
 
+    fun cycleAdHocSaveHandler(config: PlatformEmulatorConfig, direction: Int) =
+        emulatorDelegate.cycleAdHocSaveHandler(viewModelScope, config, direction) { loadSettings() }
+
+    fun selectAdHocSaveHandler(config: PlatformEmulatorConfig, token: String) =
+        emulatorDelegate.setAdHocSaveHandler(viewModelScope, config, token) { loadSettings() }
+
+    fun cycleAdHocStateHandler(config: PlatformEmulatorConfig, direction: Int) =
+        emulatorDelegate.cycleAdHocStateHandler(viewModelScope, config, direction) { loadSettings() }
+
+    fun selectAdHocStateHandler(config: PlatformEmulatorConfig, token: String) =
+        emulatorDelegate.setAdHocStateHandler(viewModelScope, config, token) { loadSettings() }
+
     fun moveEmulatorPickerFocus(delta: Int) = emulatorDelegate.moveEmulatorPickerFocus(delta)
 
     fun confirmEmulatorPickerSelection() = routeConfirmEmulatorPickerSelection(this)

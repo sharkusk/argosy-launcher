@@ -212,7 +212,9 @@ data class PlatformEmulatorConfig(
     val selectedExtension: String? = null,
     val useFileUri: Boolean = false,
     val displayTarget: EmulatorDisplayTarget = EmulatorDisplayTarget.DEFAULT,
-    val hasSecondaryDisplay: Boolean = false
+    val hasSecondaryDisplay: Boolean = false,
+    val saveHandlerToken: String? = null,
+    val stateHandlerToken: String? = null
 ) {
     val hasInstalledEmulators: Boolean get() = availableEmulators.isNotEmpty()
     val isRetroArchSelected: Boolean get() = selectedEmulatorPackage?.startsWith("com.retroarch") == true

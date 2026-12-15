@@ -4,6 +4,7 @@ import android.content.Context
 import com.nendo.argosy.data.emulator.BuiltinSaveBase
 import com.nendo.argosy.data.emulator.CartFeatureScanner
 import com.nendo.argosy.data.emulator.EmulatorResolver
+import com.nendo.argosy.data.emulator.AdHocSyncProfiles
 import com.nendo.argosy.data.emulator.BananaNative
 import com.nendo.argosy.data.emulator.PeanutsNative
 import com.nendo.argosy.data.emulator.RetroArchPathResolver
@@ -338,6 +339,7 @@ class SigilSaveHandler @Inject constructor(
             val canonical = PlatformDefinitions.getCanonicalSlug(platformSlug)
             val platform = if (canonical == "n3ds") "3ds" else canonical
             return LAYOUTS[platform]?.get(emulatorId)
+                ?: AdHocSyncProfiles.sigilLayout(emulatorId, platformSlug)
         }
 
         /**

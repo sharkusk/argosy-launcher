@@ -2,6 +2,8 @@ package com.nendo.argosy.ui.screens.settings.delegates
 
 import android.util.Log
 import com.nendo.argosy.data.preferences.EmulatorDisplayTarget
+import com.nendo.argosy.data.emulator.AdHocSaveHandler
+import com.nendo.argosy.data.emulator.AdHocStateHandler
 import com.nendo.argosy.data.emulator.EmulatorDetector
 import com.nendo.argosy.data.emulator.EmulatorDownloadManager
 import com.nendo.argosy.data.emulator.EmulatorRegistry
@@ -388,7 +390,7 @@ class EmulatorSettingsDelegate @Inject constructor(
     ) {
         scope.launch {
             val (resolved, present) = withContext(Dispatchers.IO) {
-                val target = saveHandlerRegistry.normalizeUserChosenSavePath(emulatorId, path)
+                val target = saveHandlerRegistry.normalizeUserChosenSavePath(emulatorId, path, platformSlug)
                 target to saveHandlerRegistry.pathIsPresent(target)
             }
             val storageId = savePathStorageId(emulatorId, platformSlug, emulatorPackage)
@@ -482,6 +484,64 @@ class EmulatorSettingsDelegate @Inject constructor(
     ) {
         scope.launch {
             emulatorSaveConfigRepository.setStatePath(emulatorId, path)
+            onLoadSettings()
+        }
+    }
+
+    suspend fun ensureAdHocProfilesLoaded() =
+        emulatorSaveConfigRepository.ensureAdHocProfilesLoaded()
+
+    fun cycleAdHocSaveHandler(
+        scope: CoroutineScope,
+        config: PlatformEmulatorConfig,
+        direction: Int,
+        onLoadSettings: suspend () -> Unit
+    ) {
+        val options = AdHocSaveHandler.optionsFor(config.platform.slug)
+        val current = config.saveHandlerToken?.let(AdHocSaveHandler::fromToken) ?: AdHocSaveHandler.NONE
+        val next = options[(options.indexOf(current).coerceAtLeast(0) + direction).mod(options.size)]
+        setAdHocSaveHandler(scope, config, next.token, onLoadSettings)
+    }
+
+    fun setAdHocSaveHandler(
+        scope: CoroutineScope,
+        config: PlatformEmulatorConfig,
+        token: String,
+        onLoadSettings: suspend () -> Unit
+    ) = updateAdHocHandler(scope, config, onLoadSettings) { emulatorId ->
+        emulatorSaveConfigRepository.setSaveHandler(emulatorId, token)
+    }
+
+    fun cycleAdHocStateHandler(
+        scope: CoroutineScope,
+        config: PlatformEmulatorConfig,
+        direction: Int,
+        onLoadSettings: suspend () -> Unit
+    ) {
+        val options = AdHocStateHandler.optionsFor(config.platform.slug)
+        val current = config.stateHandlerToken?.let(AdHocStateHandler::fromToken) ?: AdHocStateHandler.NONE
+        val next = options[(options.indexOf(current).coerceAtLeast(0) + direction).mod(options.size)]
+        setAdHocStateHandler(scope, config, next.token, onLoadSettings)
+    }
+
+    fun setAdHocStateHandler(
+        scope: CoroutineScope,
+        config: PlatformEmulatorConfig,
+        token: String,
+        onLoadSettings: suspend () -> Unit
+    ) = updateAdHocHandler(scope, config, onLoadSettings) { emulatorId ->
+        emulatorSaveConfigRepository.setStateHandler(emulatorId, token)
+    }
+
+    private fun updateAdHocHandler(
+        scope: CoroutineScope,
+        config: PlatformEmulatorConfig,
+        onLoadSettings: suspend () -> Unit,
+        persist: suspend (String) -> Unit
+    ) {
+        val emulatorId = config.effectiveEmulatorId ?: return
+        scope.launch {
+            persist(emulatorId)
             onLoadSettings()
         }
     }

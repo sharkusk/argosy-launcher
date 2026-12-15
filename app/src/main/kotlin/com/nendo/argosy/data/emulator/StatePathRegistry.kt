@@ -148,6 +148,35 @@ sealed class StateSlotPattern {
             File(stateFile.parentFile, "${stateFile.nameWithoutExtension}.$SCREENSHOT_EXTENSION")
     }
 
+    /**
+     * Flat state file named `<serial><separator><slot>.<extension>`.
+     */
+    data class SerialAndSlot(
+        val separator: String,
+        override val extension: String,
+        val slotMinDigits: Int = 1
+    ) : SerialKeyed() {
+        private val pattern = Regex(
+            """^(.+)${Regex.escape(separator)}(\d+)\.${Regex.escape(extension)}$""",
+            RegexOption.IGNORE_CASE
+        )
+
+        override fun serialOf(fileName: String): String? =
+            pattern.matchEntire(fileName)?.groupValues?.get(1)
+
+        override fun slotOf(fileName: String): Int? =
+            pattern.matchEntire(fileName)?.groupValues?.get(2)?.toIntOrNull()
+
+        override fun withSlot(fileName: String, slotNumber: Int): String? =
+            serialOf(fileName)?.let { fromSerial(it, slotNumber) }
+
+        override fun fromSerial(serial: String, slotNumber: Int): String? {
+            if (slotNumber < 0) return null
+            val formattedSlot = slotNumber.toString().padStart(slotMinDigits, '0')
+            return "$serial$separator$formattedSlot.$extension"
+        }
+    }
+
     data class SuffixNumber(
         override val extension: String,
         val autoSlotSuffix: String? = null
@@ -446,12 +475,15 @@ object StatePathRegistry {
     )
 
     fun getConfig(emulatorId: String): StatePathConfig? {
-        val config = configs[emulatorId] ?: familyFallbackConfig(emulatorId) ?: return null
+        val config = configs[emulatorId]
+            ?: familyFallbackConfig(emulatorId)
+            ?: AdHocSyncProfiles.stateConfig(emulatorId)
+            ?: return null
         return if (config.supported) config else null
     }
 
     fun getConfigIncludingUnsupported(emulatorId: String): StatePathConfig? =
-        configs[emulatorId] ?: familyFallbackConfig(emulatorId)
+        configs[emulatorId] ?: familyFallbackConfig(emulatorId) ?: AdHocSyncProfiles.stateConfig(emulatorId)
 
     /**
      * Family-variant ids are `<baseId>_<package>` (EmulatorRegistry.createDefFromFamily);

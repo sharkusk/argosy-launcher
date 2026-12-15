@@ -56,13 +56,18 @@ class XboxSaveHandler(
         super.prepareForUpload(localPath, context)
     }
 
-    override fun unpackArchive(tempFile: File, targetFolder: File, saveId: String?): Boolean {
+    override fun unpackArchive(
+        tempFile: File,
+        targetFolder: File,
+        saveId: String?,
+        emulatorId: String?
+    ): Boolean {
         if (!super.unpackArchive(tempFile, targetFolder, saveId)) return false
         val id = saveId ?: run {
-            Logger.error(TAG, "unpackArchive: no save id, cannot place the save in hakuX")
+            Logger.error(TAG, "unpackArchive: no save id, cannot place the save in Xbox UDATA")
             return false
         }
-        return writeBack(targetFolder, id)
+        return writeBack(targetFolder, id, emulatorId ?: EMULATOR_ID)
     }
 
     private fun stage(udataPath: String, saveId: String, destination: File): Boolean {
@@ -91,10 +96,10 @@ class XboxSaveHandler(
         }
     }
 
-    private fun writeBack(staged: File, saveId: String): Boolean {
-        val config = SavePathRegistry.getConfigForPlatform(EMULATOR_ID, PLATFORM_SLUG)
+    private fun writeBack(staged: File, saveId: String, emulatorId: String): Boolean {
+        val config = SavePathRegistry.getConfigForPlatform(emulatorId, PLATFORM_SLUG)
         val udataPath = config?.let { resolveBasePath(it, null) } ?: run {
-            Logger.error(TAG, "writeBack: no hakuX save path configured")
+            Logger.error(TAG, "writeBack: no Xbox save path configured | emulatorId=$emulatorId")
             return false
         }
         val script = """

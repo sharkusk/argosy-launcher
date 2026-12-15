@@ -392,7 +392,9 @@ class BiosSettingsDelegate @Inject constructor(
 
     fun installBiosForPlatform(scope: CoroutineScope, platformSlug: String, emulatorId: String?) {
         if (_state.value.isDistributing) return
-        if (emulatorId == null || PlatformDefinitions.getCanonicalSlug(platformSlug) == "switch") {
+        if (emulatorId == null || EmulatorRegistry.isAdHocId(emulatorId) ||
+            PlatformDefinitions.getCanonicalSlug(platformSlug) == "switch"
+        ) {
             distributeAllBios(scope)
             return
         }

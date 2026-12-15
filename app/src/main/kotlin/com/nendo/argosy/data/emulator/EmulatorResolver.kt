@@ -22,7 +22,8 @@ class EmulatorResolver @Inject constructor(
     fun resolveEmulatorId(packageName: String): String? {
         EmulatorRegistry.getByPackage(packageName)?.let { return it.id }
         EmulatorRegistry.findFamilyForPackage(packageName)?.let { return it.baseId }
-        return emulatorDetector.getByPackage(packageName)?.id
+        emulatorDetector.getByPackage(packageName)?.let { return it.id }
+        return AdHocSyncProfiles.emulatorIdForPackage(packageName)
     }
 
     /**

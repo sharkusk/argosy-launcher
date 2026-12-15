@@ -134,6 +134,14 @@ internal class PlatformDetailSectionInput(
                 viewModel.cycleDisplayTarget(config, direction)
                 InputResult.HANDLED
             }
+            PlatformDetailItem.SaveHandler -> {
+                viewModel.cycleAdHocSaveHandler(config, direction)
+                InputResult.HANDLED
+            }
+            PlatformDetailItem.StateHandler -> {
+                viewModel.cycleAdHocStateHandler(config, direction)
+                InputResult.HANDLED
+            }
             PlatformDetailItem.CombineContent -> {
                 viewModel.togglePlatformCombineContent(config.platform.id, direction > 0)
                 InputResult.handled(SoundType.TOGGLE)
