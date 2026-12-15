@@ -1,10 +1,15 @@
 package com.nendo.argosy.data.repository
 
+import com.nendo.argosy.data.emulator.AdHocSaveHandler
+import com.nendo.argosy.data.emulator.AdHocStateHandler
+import com.nendo.argosy.data.emulator.AdHocSyncProfiles
 import com.nendo.argosy.data.emulator.EmulatorRegistry
 import com.nendo.argosy.data.emulator.SavePathConfig
 import com.nendo.argosy.data.emulator.SavePathRegistry
 import com.nendo.argosy.data.local.dao.EmulatorSaveConfigDao
 import com.nendo.argosy.data.local.entity.EmulatorSaveConfigEntity
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.time.Instant
 import javax.inject.Inject
@@ -14,6 +19,9 @@ import javax.inject.Singleton
 class EmulatorSaveConfigRepository @Inject constructor(
     private val emulatorSaveConfigDao: EmulatorSaveConfigDao
 ) {
+    private val adHocLoadMutex = Mutex()
+    @Volatile
+    private var adHocProfilesLoaded = false
     suspend fun getByEmulator(emulatorId: String): EmulatorSaveConfigEntity? =
         emulatorSaveConfigDao.getByEmulator(emulatorId)
 
@@ -113,7 +121,7 @@ class EmulatorSaveConfigRepository @Inject constructor(
             savePathPattern = path,
             isAutoDetected = true
         )
-        emulatorSaveConfigDao.upsert(
+        store(
             base.copy(
                 savePathPattern = path,
                 isAutoDetected = true,
@@ -133,7 +141,7 @@ class EmulatorSaveConfigRepository @Inject constructor(
             savePathPattern = path,
             isAutoDetected = false
         )
-        emulatorSaveConfigDao.upsert(
+        store(
             base.copy(
                 savePathPattern = path,
                 isAutoDetected = false,
@@ -150,7 +158,7 @@ class EmulatorSaveConfigRepository @Inject constructor(
             savePathPattern = "",
             isAutoDetected = true
         )
-        emulatorSaveConfigDao.upsert(
+        store(
             base.copy(
                 savesBesideRom = enabled,
                 lastVerifiedAt = Instant.now()
@@ -160,8 +168,11 @@ class EmulatorSaveConfigRepository @Inject constructor(
 
     suspend fun resetSavePath(emulatorId: String) {
         val existing = emulatorSaveConfigDao.getByEmulator(emulatorId) ?: return
-        if (existing.isUserStateOverride && existing.statePathPattern != null) {
-            emulatorSaveConfigDao.upsert(
+        val keepsRow = (existing.isUserStateOverride && existing.statePathPattern != null) ||
+            existing.saveHandler != null ||
+            existing.stateHandler != null
+        if (keepsRow) {
+            store(
                 existing.copy(
                     savePathPattern = "",
                     isAutoDetected = true,
@@ -169,7 +180,7 @@ class EmulatorSaveConfigRepository @Inject constructor(
                 )
             )
         } else {
-            emulatorSaveConfigDao.delete(emulatorId)
+            remove(emulatorId)
         }
     }
 
@@ -180,7 +191,7 @@ class EmulatorSaveConfigRepository @Inject constructor(
             savePathPattern = "",
             isAutoDetected = true
         )
-        emulatorSaveConfigDao.upsert(
+        store(
             base.copy(
                 statePathPattern = path,
                 isUserStateOverride = true,
@@ -191,16 +202,18 @@ class EmulatorSaveConfigRepository @Inject constructor(
 
     suspend fun resetStatePath(emulatorId: String) {
         val existing = emulatorSaveConfigDao.getByEmulator(emulatorId) ?: return
-        val hasSavePath = existing.savePathPattern.isNotEmpty()
-        if (hasSavePath) {
-            emulatorSaveConfigDao.upsert(
+        val keepsRow = existing.savePathPattern.isNotEmpty() ||
+            existing.saveHandler != null ||
+            existing.stateHandler != null
+        if (keepsRow) {
+            store(
                 existing.copy(
                     statePathPattern = null,
                     isUserStateOverride = false
                 )
             )
         } else {
-            emulatorSaveConfigDao.delete(emulatorId)
+            remove(emulatorId)
         }
     }
 
@@ -211,7 +224,7 @@ class EmulatorSaveConfigRepository @Inject constructor(
             savePathPattern = "",
             isAutoDetected = true
         )
-        emulatorSaveConfigDao.upsert(
+        store(
             base.copy(
                 selectedMemcardPath = cardPath,
                 lastVerifiedAt = Instant.now()
@@ -224,11 +237,59 @@ class EmulatorSaveConfigRepository @Inject constructor(
         val hasOtherState = existing.isUserOverride ||
             existing.savePathPattern.isNotEmpty() ||
             existing.isUserStateOverride ||
-            existing.statePathPattern != null
+            existing.statePathPattern != null ||
+            existing.saveHandler != null ||
+            existing.stateHandler != null
         if (hasOtherState) {
-            emulatorSaveConfigDao.upsert(existing.copy(selectedMemcardPath = null))
+            store(existing.copy(selectedMemcardPath = null))
         } else {
-            emulatorSaveConfigDao.delete(emulatorId)
+            remove(emulatorId)
         }
+    }
+
+    suspend fun setSaveHandler(emulatorId: String, token: String) {
+        val handler = AdHocSaveHandler.fromToken(token) ?: return
+        val existing = emulatorSaveConfigDao.getByEmulator(emulatorId)
+        val base = existing ?: EmulatorSaveConfigEntity(
+            emulatorId = emulatorId,
+            savePathPattern = "",
+            isAutoDetected = true
+        )
+        val persisted = handler.token.takeUnless { handler == AdHocSaveHandler.NONE }
+        store(base.copy(saveHandler = persisted))
+    }
+
+    suspend fun setStateHandler(emulatorId: String, token: String) {
+        val handler = AdHocStateHandler.fromToken(token) ?: return
+        val existing = emulatorSaveConfigDao.getByEmulator(emulatorId)
+        val base = existing ?: EmulatorSaveConfigEntity(
+            emulatorId = emulatorId,
+            savePathPattern = "",
+            isAutoDetected = true
+        )
+        val persisted = handler.token.takeUnless { handler == AdHocStateHandler.NONE }
+        store(base.copy(stateHandler = persisted))
+    }
+
+    suspend fun ensureAdHocProfilesLoaded() {
+        if (adHocProfilesLoaded) return
+        reloadAdHocProfiles()
+    }
+
+    suspend fun reloadAdHocProfiles() {
+        adHocLoadMutex.withLock {
+            AdHocSyncProfiles.publishAll(emulatorSaveConfigDao.getAll())
+            adHocProfilesLoaded = true
+        }
+    }
+
+    private suspend fun store(entity: EmulatorSaveConfigEntity) {
+        emulatorSaveConfigDao.upsert(entity)
+        AdHocSyncProfiles.publish(entity)
+    }
+
+    private suspend fun remove(emulatorId: String) {
+        emulatorSaveConfigDao.delete(emulatorId)
+        AdHocSyncProfiles.clear(emulatorId)
     }
 }

@@ -1004,7 +1004,10 @@ object SavePathRegistry {
     )
 
     fun getConfig(emulatorId: String): SavePathConfig? {
-        val config = configs[emulatorId] ?: familyFallbackConfig(emulatorId) ?: return null
+        val config = configs[emulatorId]
+            ?: familyFallbackConfig(emulatorId)
+            ?: AdHocSyncProfiles.saveConfig(emulatorId)
+            ?: return null
         return if (config.isUsable) config else null
     }
 
@@ -1036,7 +1039,7 @@ object SavePathRegistry {
     private val ANDROID_DATA_PACKAGE = Regex("/Android/data/([^/]+)")
 
     fun getConfigIncludingUnsupported(emulatorId: String): SavePathConfig? =
-        configs[emulatorId] ?: familyFallbackConfig(emulatorId)
+        configs[emulatorId] ?: familyFallbackConfig(emulatorId) ?: AdHocSyncProfiles.saveConfig(emulatorId)
 
     fun getConfigIncludingUnsupportedByPackage(packageName: String): SavePathConfig? {
         val configId = resolveConfigIdForPackage(packageName) ?: return null
@@ -1066,6 +1069,7 @@ object SavePathRegistry {
             ?: familyBaseIdFor(emulatorId)?.let { base ->
                 configs["${base}_$canonicalSlug"] ?: configs["${base}_$platformSlug"] ?: configs[base]
             }
+            ?: AdHocSyncProfiles.saveConfig(emulatorId)
         return config?.takeIf { it.isUsable }
     }
 

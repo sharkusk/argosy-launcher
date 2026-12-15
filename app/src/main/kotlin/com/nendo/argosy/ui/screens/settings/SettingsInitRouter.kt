@@ -453,6 +453,7 @@ internal fun routeLoadSettings(vm: SettingsViewModel) {
         val platforms = vm.platformRepository.observeAllPlatforms().first()
 
         val installedPackages = installedEmulators.map { it.def.packageName }.toSet()
+        vm.emulatorDelegate.ensureAdHocProfilesLoaded()
 
         val platformConfigs = platforms
             .map { platform ->
@@ -503,8 +504,19 @@ internal fun routeLoadSettings(vm: SettingsViewModel) {
                 else -> defaultCore ?: availableCores.firstOrNull()?.id
             }
 
-            val emulatorId = effectiveEmulatorDef?.id
-            val emulatorPackage = effectiveEmulatorDef?.packageName
+            val adHocPackage = adHocConfig?.packageName
+            val adHocDef = adHocPackage?.let { pkg ->
+                EmulatorRegistry.synthesizeAdHocEmulatorDef(
+                    packageName = pkg,
+                    displayName = adHocConfig?.displayName ?: pkg,
+                    platformSlug = platform.slug
+                )
+            }
+            val emulatorId = effectiveEmulatorDef?.id ?: adHocDef?.id
+            val emulatorPackage = effectiveEmulatorDef?.packageName ?: adHocDef?.packageName
+            val adHocHandlers = emulatorId
+                ?.takeIf { EmulatorRegistry.isAdHocId(it) }
+                ?.let { vm.emulatorDelegate.getEmulatorSaveConfig(it) }
             val savePathRequest = com.nendo.argosy.data.emulator.savepath.SavePathRequest(
                 platformSlug = platform.slug,
                 emulatorId = emulatorId,
@@ -585,7 +597,9 @@ internal fun routeLoadSettings(vm: SettingsViewModel) {
                 selectedExtension = selectedExtension,
                 useFileUri = defaultConfig?.useFileUri ?: false,
                 displayTarget = EmulatorDisplayTarget.fromString(defaultConfig?.displayTarget),
-                hasSecondaryDisplay = vm.displayAffinityHelper.hasSecondaryDisplay
+                hasSecondaryDisplay = vm.displayAffinityHelper.hasSecondaryDisplay,
+                saveHandlerToken = adHocHandlers?.saveHandler,
+                stateHandlerToken = adHocHandlers?.stateHandler
             )
         }
 

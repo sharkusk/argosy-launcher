@@ -23,6 +23,8 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Tune
+import com.nendo.argosy.data.emulator.AdHocSaveHandler
+import com.nendo.argosy.data.emulator.AdHocStateHandler
 import com.nendo.argosy.data.emulator.EmulatorRegistry
 import com.nendo.argosy.data.emulator.PackageDataAccess
 import com.nendo.argosy.data.emulator.PeanutsNative
@@ -141,6 +143,18 @@ internal sealed class PlatformDetailItem(
     data object ScanApps : Row("scan_apps", "platform", R.string.settings_platform_scan_apps_title, { it.isAndroid })
 
     data object RomPath : Row("rom_path", "sync", R.string.settings_platform_rom_path_title, { !it.isAndroid })
+    data object SaveHandler : Row(
+        "save_handler",
+        "sync",
+        R.string.settings_platform_save_handler_title,
+        { it.showAdHocHandlers && !it.isAndroid }
+    )
+    data object StateHandler : Row(
+        "state_handler",
+        "sync",
+        R.string.settings_platform_state_handler_title,
+        { it.showAdHocHandlers && !it.isAndroid }
+    )
     data object SavePath :
         Row("save_path", "sync", R.string.settings_platform_save_path_title, { it.showSavePath && !it.isAndroid })
     data object MemoryCard :
@@ -207,7 +221,7 @@ internal sealed class PlatformDetailItem(
                 Header("header_sync", "sync", R.string.settings_platform_section_sync),
                 SyncToggle, SyncNow, SkipFullSync, DownloadDefaults, CombineContent, DecompressNsw,
                 InfoItem("info_package_path", "sync", { it.showSavePath && !it.isBuiltin && !it.isRetroArch }),
-                RomPath, SavePath, MemoryCard, StatePath,
+                RomPath, SaveHandler, StateHandler, SavePath, MemoryCard, StatePath,
                 RemoveFiles
             )
     }
@@ -224,6 +238,7 @@ internal data class PlatformDetailVisibility(
     val isRetroArch: Boolean = false,
     val showSavePath: Boolean = false,
     val showStatePath: Boolean = false,
+    val showAdHocHandlers: Boolean = false,
     val hasDownloads: Boolean = false,
     val syncEnabled: Boolean = true,
     val hasBios: Boolean = false,
@@ -267,6 +282,7 @@ internal data class PlatformDetailVisibility(
             isRetroArch = config.effectiveEmulatorIsRetroArch,
             showSavePath = config.showSavePath,
             showStatePath = detail.supportsStatePath,
+            showAdHocHandlers = config.effectiveEmulatorId?.let(EmulatorRegistry::isAdHocId) == true,
             hasDownloads = detail.removableFiles > 0,
             syncEnabled = syncEnabled,
             hasBios = detail.hasBiosRequirements,
@@ -765,12 +781,47 @@ fun PlatformDetailSection(
                     showResetButton = storageConfig?.customRomPath != null,
                     onReset = { viewModel.resetPlatformRomPath(config.platform.id) }
                 )
+                is PlatformDetailItem.SaveHandler -> {
+                    val handlers = AdHocSaveHandler.optionsFor(config.platform.slug)
+                    val selected = config.saveHandlerToken
+                        ?.let(AdHocSaveHandler::fromToken)
+                        ?.takeIf { it in handlers }
+                        ?: AdHocSaveHandler.NONE
+                    CyclePreference(
+                        title = stringResource(item.labelRes),
+                        value = stringResource(selected.labelRes),
+                        isFocused = isFocused(item),
+                        onClick = { viewModel.cycleAdHocSaveHandler(config, 1) },
+                        onPrev = { viewModel.cycleAdHocSaveHandler(config, -1) },
+                        options = handlers.map { stringResource(it.labelRes) },
+                        onSelect = { viewModel.selectAdHocSaveHandler(config, handlers[it].token) },
+                        pickerRequestToken = pickerToken(item)
+                    )
+                }
+                is PlatformDetailItem.StateHandler -> {
+                    val handlers = AdHocStateHandler.optionsFor(config.platform.slug)
+                    val selected = config.stateHandlerToken
+                        ?.let(AdHocStateHandler::fromToken)
+                        ?.takeIf { it in handlers }
+                        ?: AdHocStateHandler.NONE
+                    CyclePreference(
+                        title = stringResource(item.labelRes),
+                        value = stringResource(selected.labelRes),
+                        isFocused = isFocused(item),
+                        onClick = { viewModel.cycleAdHocStateHandler(config, 1) },
+                        onPrev = { viewModel.cycleAdHocStateHandler(config, -1) },
+                        options = handlers.map { stringResource(it.labelRes) },
+                        onSelect = { viewModel.selectAdHocStateHandler(config, handlers[it].token) },
+                        pickerRequestToken = pickerToken(item)
+                    )
+                }
                 is PlatformDetailItem.SavePath -> {
                     val hasOverride = storageConfig?.isUserSavePathOverride == true
                     val canReset = storageConfig?.canResetSavePath == true
                     val isBuiltinEmulator = config.effectiveEmulatorId == EmulatorRegistry.BUILTIN_ID
                     val besideRom = config.savesBesideRom && !hasOverride
                     val accessBlocked = !isBuiltinEmulator && !config.effectiveEmulatorIsRetroArch &&
+                        config.effectiveEmulatorId?.let(EmulatorRegistry::isAdHocId) != true &&
                         detail.packagePathAccess == PackageDataAccess.BLOCKED && !hasOverride && !besideRom
                     ActionPreference(
                         title = stringResource(item.labelRes),

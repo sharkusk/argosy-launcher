@@ -152,8 +152,14 @@ class PlatformSaveHandlerRegistry @Inject constructor(
      * choosing a parent or a child of it lands in the same place. Returns the path unchanged
      * for platforms that do not define a layout.
      */
-    fun normalizeUserChosenSavePath(emulatorId: String, path: String): String {
-        val handler = getFolderHandlerForEmulator(emulatorId) ?: return path
+    fun normalizeUserChosenSavePath(
+        emulatorId: String,
+        path: String,
+        platformSlug: String? = null
+    ): String {
+        val handler = getFolderHandlerForEmulator(emulatorId)
+            ?: platformSlug?.takeIf { EmulatorRegistry.isAdHocId(emulatorId) }?.let(::getFolderHandler)
+            ?: return path
         val config = SavePathRegistry.getConfig(emulatorId) ?: return path
         val resolved = handler.resolveBasePath(config, path) ?: return path
         if (resolved != path) {

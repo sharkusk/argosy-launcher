@@ -3820,6 +3820,65 @@
     <!-- Row naming the folder its save states sit in. "State" is a snapshot of a running
          game. -->
     <string name="settings_platform_state_path_title">State Path</string>
+    <!-- Row naming which save layout a custom app uses. "Save" is the game's stored
+         progress, a noun. -->
+    <string name="settings_platform_save_handler_title">Save Format</string>
+    <!-- Value of that row when save sync is left off. -->
+    <string name="settings_platform_save_handler_off">Off</string>
+    <!-- Value of that row for a cartridge-style save file. -->
+    <string name="settings_platform_save_handler_sram">Cartridge save</string>
+    <!-- Value of that row for a Wii U save folder. "Wii U" is a console name. -->
+    <string name="settings_platform_save_handler_wiiu">Wii U save</string>
+    <!-- Value of that row for a GameCube memory-card file. "GCI" is the file kind. -->
+    <string name="settings_platform_save_handler_gci">GameCube GCI</string>
+    <!-- Value of that row for a Wii NAND save folder. "NAND" is the console's storage. -->
+    <string name="settings_platform_save_handler_wii">Wii NAND</string>
+    <!-- Value of that row for a Switch save in the Yuzu folder layout. "Yuzu" is an
+         emulator name. -->
+    <string name="settings_platform_save_handler_yuzu">Switch, Yuzu layout</string>
+    <!-- Value of that row for a Switch save in the Ryujinx folder layout. "Ryujinx" is an
+         emulator name. -->
+    <string name="settings_platform_save_handler_ryujinx">Switch, Ryujinx layout</string>
+    <!-- Value of that row for a Switch save in the Peanuts folder. "Peanuts" is an app name. -->
+    <string name="settings_platform_save_handler_peanuts">Switch, Peanuts</string>
+    <!-- Value of that row for a 3DS SD-card save folder. "3DS" is a console name. -->
+    <string name="settings_platform_save_handler_3ds">3DS SD card</string>
+    <!-- Value of that row for a PS2 memory-card folder. "PS2" is a console name. -->
+    <string name="settings_platform_save_handler_ps2">PS2 memory card</string>
+    <!-- Value of that row for a PSP save-data folder. "PSP" is a console name. -->
+    <string name="settings_platform_save_handler_psp">PSP savedata</string>
+    <!-- Value of that row for a PS3 save-data folder. "PS3" is a console name. -->
+    <string name="settings_platform_save_handler_ps3">PS3 savedata</string>
+    <!-- Value of that row for a Vita save folder. "Vita" is a console name. -->
+    <string name="settings_platform_save_handler_vita">Vita save</string>
+    <!-- Value of that row for an Xbox 360 content folder. "Xbox 360" is a console name. -->
+    <string name="settings_platform_save_handler_xbox360">Xbox 360 content</string>
+    <!-- Value of that row for an original Xbox UDATA folder. "UDATA" is the folder name.
+         "Xbox" is a console name. -->
+    <string name="settings_platform_save_handler_xbox">Xbox UDATA</string>
+    <!-- Value of that row for an N64 GameData folder. "N64" is a console name. -->
+    <string name="settings_platform_save_handler_n64">N64 GameData</string>
+    <!-- Value of that row for a Dreamcast VMU save. "VMU" is the memory card. -->
+    <string name="settings_platform_save_handler_dreamcast">Dreamcast VMU</string>
+    <!-- Row naming which save-state file layout a custom app uses. "State" is a snapshot
+         of a running game. -->
+    <string name="settings_platform_state_handler_title">State Format</string>
+    <!-- Value of that row when state sync is left off. -->
+    <string name="settings_platform_state_handler_off">Off</string>
+    <!-- Value of that row for a RetroArch state file. "RetroArch" is an app name. -->
+    <string name="settings_platform_state_handler_retroarch">RetroArch state</string>
+    <!-- Value of that row for a DraStic state file. "DraStic" is an app name. -->
+    <string name="settings_platform_state_handler_drastic">DraStic</string>
+    <!-- Value of that row for a melonDS state file. "melonDS" is an app name. -->
+    <string name="settings_platform_state_handler_melonds">melonDS</string>
+    <!-- Value of that row for a Pizza Boy state file. "Pizza Boy" is an app name. -->
+    <string name="settings_platform_state_handler_pizzaboy">Pizza Boy</string>
+    <!-- Value of that row for a PPSSPP state file. "PPSSPP" is an app name. -->
+    <string name="settings_platform_state_handler_ppsspp">PPSSPP</string>
+    <!-- Value of that row for a DuckStation state file. "DuckStation" is an app name. -->
+    <string name="settings_platform_state_handler_duckstation">DuckStation</string>
+    <!-- Value of that row for an Azahar state file. "Azahar" is an app name. -->
+    <string name="settings_platform_state_handler_azahar">Azahar</string>
     <!-- Second line under a RetroArch path, naming the settings file it came from. %1$s is that
          file's location. -->
     <string name="settings_platform_retroarch_config_loaded">From %1$s</string>

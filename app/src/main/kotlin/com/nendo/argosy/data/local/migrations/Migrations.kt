@@ -4701,6 +4701,16 @@ object Migration_243_244 : Migration(243, 244) {
     }
 }
 
+/**
+ * `emulator_save_config.saveHandler` and `emulator_save_config.stateHandler`.
+ */
+object Migration_244_245 : Migration(244, 245) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE emulator_save_config ADD COLUMN saveHandler TEXT")
+        db.execSQL("ALTER TABLE emulator_save_config ADD COLUMN stateHandler TEXT")
+    }
+}
+
 object Migration_203_204 : Migration(203, 204) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(

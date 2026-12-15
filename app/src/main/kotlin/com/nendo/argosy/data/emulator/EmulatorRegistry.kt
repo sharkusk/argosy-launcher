@@ -1314,7 +1314,14 @@ object EmulatorRegistry {
 
     fun isKnownPackage(packageName: String): Boolean = packageMap.containsKey(packageName)
 
-    fun isAdHoc(def: EmulatorDef): Boolean = def.id.startsWith(ADHOC_ID_PREFIX)
+    fun isAdHoc(def: EmulatorDef): Boolean = isAdHocId(def.id)
+
+    fun isAdHocId(emulatorId: String): Boolean = emulatorId.startsWith(ADHOC_ID_PREFIX)
+
+    fun adHocIdFor(packageName: String): String = "$ADHOC_ID_PREFIX$packageName"
+
+    fun adHocPackageName(emulatorId: String): String? =
+        emulatorId.removePrefix(ADHOC_ID_PREFIX).takeIf { it != emulatorId && it.isNotEmpty() }
 
     private const val ADHOC_ID_PREFIX = "adhoc_"
 
@@ -1327,7 +1334,7 @@ object EmulatorRegistry {
         displayName: String,
         platformSlug: String
     ): EmulatorDef = EmulatorDef(
-        id = "$ADHOC_ID_PREFIX$packageName",
+        id = adHocIdFor(packageName),
         packageName = packageName,
         displayName = displayName,
         supportedPlatforms = setOf(platformSlug),

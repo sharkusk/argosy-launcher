@@ -2307,6 +2307,8 @@ private fun SettingsFooter(
             if (focusedItem is PlatformDetailItem.Core ||
                 focusedItem is PlatformDetailItem.Extension ||
                 focusedItem is PlatformDetailItem.DisplayTarget ||
+                focusedItem is PlatformDetailItem.SaveHandler ||
+                focusedItem is PlatformDetailItem.StateHandler ||
                 focusedItem is PlatformDetailItem.Emulator) {
                 add(InputButton.DPAD_HORIZONTAL to adjustPlatformDetailHint)
             }

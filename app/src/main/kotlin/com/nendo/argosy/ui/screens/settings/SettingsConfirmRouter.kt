@@ -1763,6 +1763,14 @@ private fun routePlatformDetailConfirm(vm: SettingsViewModel, state: SettingsUiS
             vm.requestEnumPicker(PlatformDetailItem.DisplayTarget.key)
             return InputResult.handled(SoundType.OPEN_MODAL)
         }
+        PlatformDetailItem.SaveHandler -> {
+            vm.requestEnumPicker(PlatformDetailItem.SaveHandler.key)
+            return InputResult.handled(SoundType.OPEN_MODAL)
+        }
+        PlatformDetailItem.StateHandler -> {
+            vm.requestEnumPicker(PlatformDetailItem.StateHandler.key)
+            return InputResult.handled(SoundType.OPEN_MODAL)
+        }
         PlatformDetailItem.DownloadDefaults -> {
             vm.openPlatformDownloadDefaults(config.platform.slug)
             return InputResult.handled(SoundType.OPEN_MODAL)
